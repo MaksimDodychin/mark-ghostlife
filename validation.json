@@ -1,0 +1,9 @@
+{
+  "randomTvEvent": true,
+  "originalCastleCartoon": true,
+  "animated3D": true,
+  "canTurnOff": true,
+  "missionProgress": true,
+  "stopsWhenOff": true,
+  "restart": true
+}
