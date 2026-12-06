@@ -3100,6 +3100,14 @@ window.__мкИгра = {
   убрать(g) { world.remove(g); },
 };
 
+
+// Отпускаем управление, если браузер не прислал keyup/pointerup при уходе из игры.
+function resetFocusInput(){
+  for (const k of Object.keys(keys)) keys[k] = false;
+  отпустить({pointerId:стикИд});look=null;
+}
+addEventListener('blur',resetFocusInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetFocusInput();});
 window.__dbg = {
   get state() { return state; },
   get mode() { return режим; },
