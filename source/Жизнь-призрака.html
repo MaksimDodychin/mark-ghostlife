@@ -22,6 +22,9 @@
   @keyframes зерно { 0%{transform:translate(0,0)} 33%{transform:translate(-12px,7px)}
     66%{transform:translate(9px,-11px)} 100%{transform:translate(0,0)} }
 
+  body.вставка :is(#hud,#stick,.abtn,#bigMsg,#say){visibility:hidden}
+  body.глазок::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:10;
+    background:radial-gradient(circle closest-side,transparent 58%,#160f0566 80%,#060609 90%,#796049 91%,#201a18 92%,#030305 95%)}
   /* ── HUD ── */
   #hud { position:fixed; inset:0; z-index:5; pointer-events:none; display:none; }
   body.play #hud { display:block; }
@@ -1312,7 +1315,7 @@ function гонкаКадр(t, dt) {                            // t — сек�
 const CastleRaceCartoon=NightTV.wrap(CastleRaceOnly,THREE);
 /* CASTLE_CARTOON_END */
 function рисоватьТВ(вкл,t,dt=0){
- if(вкл){CastleRaceCartoon.tick(dt);return;}
+ if(вкл){CastleRaceOnly.tick(dt);return;}
  экранКтx.fillStyle='#07080c';экранКтx.fillRect(0,0,256,160);texЭкран.needsUpdate=true;экранТВ.material.map=texЭкран;экранТВ.material.toneMapped=true;
 }
 рисоватьТВ(false, 0);
@@ -2005,7 +2008,9 @@ let сердца = 3, час = 23, испугИдёт = null, испугТайм
 let пауза = 0, безПотерь = true, финалДома = false;
 let фонарьВкл = false, батарея = 100;
 let цельДействия = null;      // { x, z, r, подпись, сделать() }
-const ВСЕГО_ИСПУГОВ = 7;
+const порядокНочи=['dver','grom','krik','svet','tv','glaza','posuda'];
+let изТелевизора=false;
+function длинаНочи(){return порядокНочи.length-Number(!!сохр.безГлаз);}
 
 /* распахнувшееся окно в спальне */
 const створка = плита(0.9, 1.4, 0.06, 0x3a3128);
@@ -2083,7 +2088,7 @@ function появлениеГлаз(dt) {
 }
 
 function фонарьТумблер() {
-  if (режим !== 'dom') return;
+  if (вставка || режим !== 'dom') return;
   if (!фонарьВкл && батарея <= 1) { say('🔋 Батарейка села. Поищи свет в комнате.', 2.5); return; }
   фонарьВкл = !фонарьВкл; Snd.щелчок();
 }
@@ -2094,6 +2099,128 @@ function светитНа(x, z) {                 // попадает ли об�
   let раз = Math.atan2(dx, dz) - yaw;
   while (раз > Math.PI) раз -= Math.PI*2; while (раз < -Math.PI) раз += Math.PI*2;
   return Math.abs(раз) < 0.42;
+}
+
+/* Одна фигура для площадки, телепередачи и отражения. Камера игрока остаётся за героем. */
+let вставка = '', ходВставки = 0, ночнаяСцена;
+function площадкаНочью(){
+  const hall=new THREE.Scene(), view=new THREE.PerspectiveCamera(56,1,.04,24);
+  hall.background=new THREE.Color(0x03070b);
+  const visitor=глазаГр.clone();
+  const inks=new Map();
+  visitor.traverse(o=>{
+    if(!o.isMesh)return;
+    if(!inks.has(o.material)){
+      const m=o.material.clone();m.transparent=false;m.opacity=1;
+      if(o.material===глазМат)m.color.setHex(0x92fd58);
+      inks.set(o.material,m);
+    }
+    o.material=inks.get(o.material);
+  });
+  const arms=рукиХозяина.map(a=>visitor.children[глазаГр.children.indexOf(a)]);
+  hall.add(visitor,new THREE.HemisphereLight(0xc4defc,0x44424e,.88));
+  const bulb=new THREE.PointLight(0xffcf84,16,8,1.7);
+  bulb.position.set(.9,3.55,-.9);hall.add(bulb);
+  const stage=new THREE.Group();hall.add(stage);
+  function slab(w,h,d,x,y,z,c){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));
+    m.position.set(x,y,z);stage.add(m);return m;
+  }
+  slab(11,8,.2,0,1.3,-1.7,0x677889);
+  slab(11,2.7,.1,0,-.2,-1.54,0x244446);
+  slab(11,.06,.12,0,1.16,-1.52,0xcfa871);
+  for(let i=0;i<13;i++){
+    const x=(i-6)*.52,y=(6-i)*.18;
+    slab(.53,2,2.9,x,y-1,-.04,0x434752);
+    slab(.55,.055,2.93,x,y,0,0x98989b);
+    slab(.035,1,.035,x,y+.5,1.3,0x172327);
+  }
+  slab(7.1,.09,.09,0,1.01,1.3,0x653629).rotation.z=-Math.atan(.18/.52);
+  slab(.07,1,.07,.9,4.14,-.94,0x10131e);
+  slab(.68,.1,.54,.9,3.66,-.94,0x202830);
+  const glass=slab(.5,.12,.39,.9,3.55,-.94,0xffffda);
+  glass.material.emissive.setHex(0xffde9d);
+  for(const x of [-1.8,-1.35,1.98,2.15])slab(.055,6,.1,x,1.85,-1.43,0x393e43);
+  const panel=new THREE.WebGLRenderTarget(512,320);
+  return {hall,view,visitor,arms,stage,bulb,glass,panel};
+}
+function показатьВставку(вид){
+  вставка=вид;ходВставки=0;
+  ночнаяСцена ??= площадкаНочью();
+  document.body.classList.add('вставка');
+  document.body.classList.toggle('глазок',вид==='дверь');
+  $('bigMsg').style.opacity=0;$('say').style.display='none';
+  if(вид==='ванная'){кранТечёт=true;Snd.шум(1.6,.06,3100,'highpass');}
+  if(вид==='дверь')Snd.скрип();
+}
+function убратьВставку(){
+  вставка='';document.body.classList.remove('вставка','глазок');
+  отражение.material.opacity=0;отражение.material.map=null;отражение.material.needsUpdate=true;
+  светТВ.color.setHex(0xbfd9ff);
+}
+function лицоВЭкране(зеркало,t){
+  const {hall,view,visitor,stage,bulb,panel}=ночнаяСцена;
+  visitor.visible=!сохр.безГлаз;stage.visible=зеркало;
+  visitor.position.set(.036,0,0);visitor.rotation.y=Math.sin(t*5)*.064;
+  bulb.intensity=зеркало?7:2;
+  view.aspect=зеркало?.85:1.75;view.fov=39;view.updateProjectionMatrix();
+  view.position.set(0,1.95,(зеркало?2.45:1.52)-Math.min(1,t)* (зеркало?.87:.24));
+  view.lookAt(0,зеркало?1.83:1.96,0);
+  const old=renderer.getRenderTarget();
+  renderer.setRenderTarget(panel);renderer.render(hall,view);renderer.setRenderTarget(old);
+  const m=зеркало?отражение.material:экранТВ.material;
+  if(m.map!==panel.texture){m.map=panel.texture;m.needsUpdate=true;}
+  if(зеркало)m.opacity=.96;
+}
+function кадрВставки(dt){
+  const {hall,view,visitor,arms,stage,bulb,glass}=ночнаяСцена;
+  const prev=ходВставки,t=ходВставки+=dt,порог=x=>prev<x&&t>=x;
+  const aspect=camera.aspect;
+  if(вставка==='дверь'){
+    view.aspect=aspect;view.fov=2*Math.atan(.52/Math.min(1,aspect))*180/Math.PI;view.updateProjectionMatrix();
+    view.position.set(.03*Math.sin(t*3),1.58,4.2);view.lookAt(0,1.08,0);
+    const x=t<2.1?-3.7+1.76*t:t<3?0:(t-3)*2.1;
+    const шаг=Math.sin(x*Math.PI/.52);
+    visitor.visible=!сохр.безГлаз;stage.visible=true;
+    visitor.position.set(x,-x*.18/.52+Math.abs(шаг)*.05,0);
+    visitor.rotation.y=.96*clamp(Math.abs(x)*1.5,0,1);
+    arms.forEach((a,i)=>a.rotation.x=(i?-1:1)*шаг*.29);
+    const мерцает=(t>1.82&&t<1.93)||(t>3.7&&t<3.86);
+    bulb.intensity=мерцает?.4:15;glass.material.emissiveIntensity=мерцает?0:1;
+    if(!сохр.безГлаз){
+      if(Math.floor(prev/.32)!==Math.floor(t/.32)&&Math.abs(x)>.2)Snd.тон(83,.12,'sine',.065,43);
+      if(порог(2.12))Snd.шёпот();
+    }
+    renderer.render(hall,view);
+    if(t>4.95){убратьВставку();завершитьИспуг();пауза=.42;}
+    return;
+  }
+  const ванна=вставка==='ванная',начало=ванна?1.68:3.3;
+  if(порог(начало)){
+    if(ванна)кранТечёт=false;
+    else {твВкл=false;светТВ.color.setHex(0x94ff76);Snd.шум(.19,.12,3700,'highpass');}
+    Snd.щелчок();
+    if(!сохр.безГлаз){if(ванна)Snd.визг();else Snd.шёпот();}
+    else if(!ванна){светТВ.intensity=0;рисоватьТВ(false,0);}
+  }
+  if(t>=начало&&!сохр.безГлаз)лицоВЭкране(ванна,t-начало);
+  else if(!ванна&&твВкл)CastleRaceOnly.tick(dt);
+  const d=ванна?1.58:Math.max(1.45,1.64/aspect);
+  const shake=t>начало?.028*Math.exp(-(t-начало)*4)*Math.sin(t*76):0;
+  view.aspect=aspect;view.fov=52;view.updateProjectionMatrix();
+  if(ванна){
+    const y=1.55-.53*Math.sin(Math.PI*Math.min(1,t/1.6));
+    view.position.set(5.4+shake,y,7.88-d);view.lookAt(5.4,y+.1,7.9);
+  }else{
+    view.position.set(-2.4+shake,1.23,-1.86-d-.24*Math.max(0,1-t));view.lookAt(-2.4,1.15,-1.8);
+  }
+  герой.visible=false;renderer.render(scene,view);герой.visible=true;
+  if(t>=начало+(сохр.безГлаз?.48:1.75)){
+    убратьВставку();
+    if(ванна){конец(true,сохр.безГлаз?'Ты умылся. Пора в школу!':'Ты умылся перед школой. Но в зеркале за твоим плечом снова стоял он.');return;}
+    светТВ.intensity=0;рисоватьТВ(false,0);завершитьИспуг();
+    if(!сохр.безГлаз){пауза=.15;изТелевизора=true;}
+  }
 }
 
 /* ── список испугов ──────────────────────────────────────── */
@@ -2123,22 +2250,27 @@ const ИСПУГИ = [
     задача:'Посвети на них фонариком и НЕ отводи луч',
     старт() { гаситьПередГлазами();
       const углы=[[-9,-7],[9,-7],[-9,7],[3.4,7.2]].filter(([x,z])=>Math.hypot(x-player.x,z-player.z)>5);
-      const угол=углы[ri(0,углы.length-1)];
+      const угол=изТелевизора?[-5.7,-3.15]:углы[ri(0,углы.length-1)];
+      if(изТелевизора){
+        изТелевизора=false;
+        yaw=тело_yaw=Math.atan2(угол[0]-player.x,угол[1]-player.z);камера(0,true);
+        батарея=Math.max(батарея,14);
+        say('Он вышел из телевизора! Направь на него фонарик.',3);
+      }
       глазаСост.жив = true; глазаСост.x = угол[0]; глазаСост.z = угол[1]; глазаСост.свечу = 0;
       глазаГр.position.set(угол[0],0,угол[1]);
       if (!фонарьВкл) say('🔦 Включи фонарик — кнопкой справа или клавишей <b>F</b>.', 5); } },
-  { id:'tv', имя:'ТЕЛЕВИЗОР', текст:'📺 Телевизор включился сам. На экране один из наших мультиков: замковые гонки или ночные покупки. Но кто нажал на пульт?',
-    задача:'Выключи телевизор в гостиной',
-    старт() { твВкл = true;экранТВ.material.map=CastleRaceCartoon.start();экранТВ.material.toneMapped=false; светТВ.intensity = 3; Snd.щелчок();
-      цельДействия = { x:-2.4, z:-2.9, r:1.8, подпись:'✋ Выключить телевизор',
-        сделать() { твВкл = false; CastleRaceCartoon.stop(); светТВ.intensity = 0; рисоватьТВ(false, 0); Snd.щелчок();
-          say('Экран погас. В отражении — только ты.', 2.8); } }; } },
-  { id:'dver', имя:'СТУК В ДВЕРЬ', текст:'🚪 Кто-то трижды постучал во входную дверь. В три часа ночи.',
+  { id:'tv', имя:'ТЕЛЕВИЗОР', текст:'Из гостиной доносится гул моторов. Кто включил гонки?',
+    задача:'Подойди к телевизору в гостиной',
+    старт() { твВкл=true;экранТВ.material.map=CastleRaceOnly.start();экранТВ.material.toneMapped=false;
+      светТВ.intensity=3;Snd.щелчок();
+      цельДействия={x:-2.4,z:-3.1,r:1.55,финал:true,подпись:'Взглянуть на экран',
+        сделать(){показатьВставку('гонки');}};} },
+  { id:'dver', имя:'СТУК В ДВЕРЬ', текст:'Три стука. А теперь за дверью скрипят ступеньки…',
     задача:'Посмотри в глазок входной двери',
-    старт() { Snd.стукДверь(); тряска = 0.7;
-      цельДействия = { x:ДОМ.x0 + 1.1, z:0.3, r:1.4, подпись:'👁 Посмотреть в глазок',
-        сделать() { Snd.шёпот(); вспышка(0.15, '#000');
-          say('За дверью НИКОГО. Только лестница и лампочка, которая мигает.', 4); } }; } },
+    старт(){Snd.стукДверь();тряска=.7;
+      цельДействия={x:ДОМ.x0+1.1,z:.3,r:1.4,финал:true,подпись:'Посмотреть в глазок',
+        сделать(){показатьВставку('дверь');}};} },
   { id:'posuda', имя:'ШУМ НА КУХНЕ', текст:'🍵 На кухне сами собой попадали чашки. Все три.',
     задача:'Собери осколки на кухне (3 шт.)',
     старт() { чашки.forEach((ч, i) => setTimeout(() => разбитьЧашку(ч), i*420)); тряска = 0.5;
@@ -2175,9 +2307,9 @@ function собратьОсколки() {
 
 let очередьИспугов = [];
 function следующийИспуг() {
-  if (пройденоИспугов >= ВСЕГО_ИСПУГОВ) { начатьРассвет(); return; }
+  if (пройденоИспугов >= длинаНочи()) { начатьРассвет(); return; }
   if(сохр.безГлаз)очередьИспугов=очередьИспугов.filter(i=>i.id!=='glaza');
-  if (!очередьИспугов.length) очередьИспугов = ИСПУГИ.filter(i=>!сохр.безГлаз||i.id!=='glaza').sort(() => Math.random()-0.5);
+  if (!очередьИспугов.length) очередьИспугов = порядокНочи.filter(id=>!сохр.безГлаз||id!=='glaza').slice(пройденоИспугов).map(id=>ИСПУГИ.find(i=>i.id===id));
   испугИдёт = очередьИспугов.shift();
   испугТаймер = 52;
   bigMsg(испугИдёт.имя, 2.2, '#ff6b6b');
@@ -2191,14 +2323,16 @@ function завершитьИспуг() {
 }
 function пройденoПлюс() {
   пройденоИспугов++; час = (час + 1) % 24;
-  $('task').textContent = пройденоИспугов >= ВСЕГО_ИСПУГОВ ? '📌 Уже светает…' : '📌 Жди. Ночь ещё не кончилась.';
+  $('task').textContent = пройденоИспугов >= длинаНочи() ? '📌 Уже светает…' : '📌 Жди. Ночь ещё не кончилась.';
   пауза = 4.5;
 }
 function потерятьСердце(почему) {
   сердца--; безПотерь = false; Snd.урон(); тряска = 1.6; вспышка(0.4, '#ff2d55');
   say('💔 ' + почему, 3.2);
   if (сердца <= 0) { конец(false, 'Ты не выдержал и убежал к соседям. Ночь осталась за домом.'); return; }
-  испугИдёт = null; цельДействия = null; пройденoПлюс();
+  // Просрочка не должна пропускать сцену или оставлять активный испуг на следующем задании.
+  if(испугИдёт?.id!=='glaza'){испугТаймер=52;return;}
+  глазаСост.жив=false;глазаГр.visible=false;завершитьИспуг();
 }
 function начатьРассвет() {
   финалДома = true; час = 6; испугИдёт = null;
@@ -2209,17 +2343,7 @@ function начатьРассвет() {
   bigMsg('🌅 СВЕТАЕТ', 2.6, '#ffd9a0');
   $('task').textContent = '📌 Умойся перед школой — зеркало в ванной';
   say('Ночь кончилась. Ты дожил. Иди умойся — зеркало в ванной.', 6);
-  цельДействия = { x:5.4, z:7.0, r:1.5, подпись:'🪞 Посмотреть в зеркало', сделать() { зеркальныйФинал(); } };
-}
-function зеркальныйФинал() {
-  цельДействия = null;
-  отражение.material.opacity = 0; let k = 0;
-  const t = setInterval(() => {
-    k += 0.06; отражение.material.opacity = Math.min(0.85, k);
-    if (k >= 0.85) { clearInterval(t); Snd.визг(); вспышка(0.7, '#bfe9ff'); тряска = 2;
-      setTimeout(() => конец(true, 'В зеркале отразился НЕ ты.\nВ этом доме всю ночь был кто-то ещё — и теперь ты знаешь, кто.'), 1400); }
-  }, 60);
-  Snd.шёпот(); say('…', 3);
+  цельДействия={x:5.4,z:7,r:1.5,финал:true,подпись:'Умыться перед школой',сделать(){показатьВставку('ванная');}};
 }
 
 /* ── обновление режима «дома» ─────────────────────────────── */
@@ -2267,7 +2391,7 @@ function обновитьФонарь(dt) {
 }
 
 function действие() {
-  if (state !== 'play' || режим !== 'dom') return;
+  if (вставка || state !== 'play' || режим !== 'dom') return;
   if (испугИдёт && испугИдёт.id === 'posuda' && собратьОсколки()) return;
   if (цельДействия) {
     const d = Math.hypot(цельДействия.x - player.x, цельДействия.z - player.z);
@@ -2284,7 +2408,10 @@ function действие() {
 
 function обновитьДом(dt) {
   обновитьФонарь(dt); обновитьГлаза(dt);
-  if (твВкл) рисоватьТВ(true, время,dt);
+  if (твВкл) {
+    if(испугИдёт?.id==='tv'&&цельДействия&&player.z<-2.15&&Math.hypot(player.x+2.4,player.z+3.1)<1.55){действие();return;}
+    рисоватьТВ(true,время,dt);
+  }
   if (кранТечёт && Math.random() < dt*3.5) Snd.капля();
   /* подсказка «нажми действие», когда стоишь у цели */
   if (цельДействия) {
@@ -3005,12 +3132,13 @@ function обновитьHud() {
 
 /* ═══════════ старт и финал ═══════════ */
 function сброситьМир() {
+  убратьВставку();изТелевизора=false;
   чашки.forEach(ч => { if (ч.осколки) { world.remove(ч.осколки); ч.осколки = null; }
     ч.цела = true; ч.g.visible = true; ч.g.position.set(ч.x, 0.805, ч.z); ч.g.rotation.set(0, 0, 0); });
   предметы.forEach(п => { п.лет = null; п.m.position.copy(п.нач); п.m.rotation.set(0, 0, 0); });
   створка.visible = false; глазаГр.visible = false; глазаСост.жив = false;
   твВкл = false; CastleRaceCartoon.stop(); светТВ.intensity = 0; рисоватьТВ(false, 0); кранТечёт = false;
-  отражение.material.opacity = 0; цельДействия = null; испугИдёт = null;
+  отражение.scale.set(1.63,1.34,1);отражение.position.y=1.72;отражение.material.opacity = 0; цельДействия = null; испугИдёт = null;
   глазМат.color.setHex(0x65b84c); тушка.material.opacity = 0.92;
   лампочкаЩитка.material.color.setHex(0x33ff77); лампочкаЩитка.material.emissive.setHex(0x33ff77);
   лампы.forEach(л => { if (л.лампочка) л.лампочка.material.emissiveIntensity = л.вкл ? 2.2 : 0.03; });
@@ -3089,6 +3217,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last)/1000); last = now; время += dt;
   фпс = фпс*0.9 + (1/Math.max(0.001, dt))*0.1;
   if (state === 'play') {
+    if(вставка){кадрВставки(dt);return;}
     двигать(dt); рисоватьГероя(dt);
     if (режим === 'dom') обновитьДом(dt); else обновитьПризрака(dt);
     камера(dt, false); обновитьHud();
