@@ -211,6 +211,16 @@ body.play.ownerMode #ecto{left:58px;font-size:12px}
  body.play.ownerMode .kid{width:8vw}
  body.play.ownerMode #say,body.play.ownerMode #story{left:46%;max-width:38vw}
 }
+</style><style>
+#inventory{display:none;position:fixed;z-index:11;bottom:105px;right:16px;text-align:right}
+body.play.mode1:not(.вставка) #inventory{display:block}
+#inventory button,#pickup{background:#101627ed;color:white;border:1px solid #aac2de77;border-radius:13px;font:700 13px system-ui;padding:9px 13px;touch-action:manipulation}
+#inventory button{cursor:pointer;min-height:40px}#slots:not([hidden]){display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:6px;padding:5px;border-radius:16px;background:#081222d9}
+#slots button{text-align:left;padding:7px 9px}#slots .missing{color:#a1aabc}#slots .chosen{color:#ffdc84;border-color:#ffc15a}
+#pickup{position:fixed;bottom:18px;left:48%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;z-index:7;color:#ffe7a7}
+body:not(.play) #pickup,body.вставка #pickup,body.mode2 #pickup{display:none}
+body.mode1 #say{bottom:68px;max-width:45vw;font-size:13px;padding:7px 10px;pointer-events:none}
+@media(max-width:630px){body.mode1 #say{bottom:188px;max-width:75vw;width:max-content}#pickup{bottom:151px;left:52%;font-size:12px}body.mode1 #task{max-width:41vw;font-size:11px;padding:6px}body.mode1 #place{top:89px;left:55px;font-size:11px}body.mode1 #hearts{font-size:14px}body.mode1 #torchBar{font-size:11px}}
 </style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -223,7 +233,7 @@ body.play.ownerMode #ecto{left:58px;font-size:12px}
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
   <meta name="msapplication-TileImage" content="icon-192.png">
   <meta name="msapplication-TileColor" content="#7c3aed">
-  <script>window.__APP_VER = "6ba3b0d586";</script>
+  <script>window.__APP_VER = "82b06397ee";</script>
 </head>
 <body>
 <div id="err"></div>
@@ -244,6 +254,8 @@ body.play.ownerMode #ecto{left:58px;font-size:12px}
 </div>
 
 <div id="stick"><div id="knob"></div></div>
+<div id="inventory"><div id="slots" hidden><button data-item="torch">1 🔦 Фонарик</button><button data-item="remote">2 📺 Пульт</button><button data-item="battery">3 🔋 Батарейки</button><button data-item="key">4 🔑 Ключи</button><button data-item="vac">5 🌀 Пылесос</button></div><button id="bag" aria-label="Инвентарь" title="Инвентарь · I">🎒 Фонарик</button></div>
+<div id="pickup" hidden></div>
 <div class="abtn m1only" id="useBtn">✋<small>ДЕЙСТВИЕ</small></div>
 <div class="abtn m1only" id="torchBtn">🔦<small>ФОНАРИК</small></div>
 <div id="acts2">
@@ -945,6 +957,9 @@ const КОМНАТЫ = [
   { id:'spal',  имя:'Спальня',  x0:-10,  z0:1.6,  x1:-2.5, z1:8,    пол:texПаркет, полЦв:0x8a6a48, обои:0x6d7290 },
   { id:'det',   имя:'Детская',  x0:-2.5, z0:1.6,  x1:4,    z1:8,    пол:texПаркет, полЦв:0x96714a, обои:0x8f6f95 },
   { id:'van',   имя:'Ванная',   x0:4,    z0:1.6,  x1:10,   z1:8,    пол:texКафель, полЦв:0xcfd6da, обои:0xa8c3d2 },
+  {id:'pantry',имя:'Кладовая',x0:10,x1:15,z0:-2,z1:2.6,пол:texПаркет,полЦв:0x805b49,обои:0x596668},
+  {id:'hall',имя:'Подъезд',x0:-13.6,x1:-10,z0:-8,z1:8,пол:texКафель,полЦв:0x687889,обои:0x486778},
+  {id:'hall2',имя:'Почтовые ящики',x0:-18,x1:-13.6,z0:-8,z1:-4.8,пол:texКафель,полЦв:0x687889,обои:0x486778},
 ];
 const комнатаПо = (x, z) => КОМНАТЫ.find(k => x >= k.x0 && x <= k.x1 && z >= k.z0 && z <= k.z1) || КОМНАТЫ[2];
 
@@ -1010,8 +1025,8 @@ function стена(ось, коорд, от, до, двери, цвет) {
 /* внешние стены */
 стена('x', ДОМ.z0, ДОМ.x0, ДОМ.x1, [], 0x6b5f4e);
 стена('x', ДОМ.z1, ДОМ.x0, ДОМ.x1, [], 0x6b5f4e);
-стена('z', ДОМ.x0, ДОМ.z0, ДОМ.z1, [], 0x6b5f4e);
-стена('z', ДОМ.x1, ДОМ.z0, ДОМ.z1, [], 0x6b5f4e);
+стена('z', ДОМ.x0, ДОМ.z0, ДОМ.z1, [{c:.3,w:1.48}], 0x6b5f4e);
+стена('z', ДОМ.x1, ДОМ.z0, ДОМ.z1, [{c:.3,w:1.76}], 0x6b5f4e);
 /* внутренние: коридор отделён от всего дверными проёмами */
 стена('x', -1,  ДОМ.x0, ДОМ.x1, [{ c:-5, w:1.7 }, { c:6, w:1.7 }], 0x8a7a63);
 стена('x', 1.6, ДОМ.x0, ДОМ.x1, [{ c:-6.5, w:1.7 }, { c:0.6, w:1.7 }, { c:7, w:1.5 }], 0x8a7a63);
@@ -1066,7 +1081,7 @@ function косяк(x, z, вдольX, w) {
 /* ── входная дверь в коридоре (в неё стучат) ───────────────── */
 const входнаяДверь = new THREE.Group();
 входнаяДверь.position.set(ДОМ.x0+0.14, 0, 0.3);
-const дверьМеш = плита(0.1, 2.15, 1.05, 0x54371f); дверьМеш.position.y = 1.08; входнаяДверь.add(дверьМеш);
+const дверьМеш = плита(0.1, 2.15, 1.05, 0x54371f); дверьМеш.position.y = 1.08;дверьМеш.scale.z=1.42; входнаяДверь.add(дверьМеш);
 const глазок = шар(0.05, 0xd9c47a, { emissive:0x241d08, roughness:0.3, metalness:0.6 });
 глазок.position.set(0.06, 1.6, 0); входнаяДверь.add(глазок);
 const ручка = цил(0.04, 0.04, 0.22, 0xd9c47a, { metalness:0.7, roughness:0.3 });
@@ -1753,7 +1768,10 @@ function столкнуть(x, z, r, сквозьМебель) {
       else z = м.z + Math.sign(dz || 1)*rz;
     }
   }
-  x = clamp(x, ДОМ.x0 + r + ТОЛЩ/2, ДОМ.x1 - r - ТОЛЩ/2);
+  const край=r+ТОЛЩ/2;
+  x=clamp(x,вещи.дверь?-18+край:-10+край,15-край);
+  if(x>10)z=clamp(z,-2+край,2.6-край);
+  if(x< -13.6)z=Math.min(z,-4.8-край);
   z = clamp(z, ДОМ.z0 + r + ТОЛЩ/2, ДОМ.z1 - r - ТОЛЩ/2);
   return { x, z };
 }
@@ -1835,6 +1853,10 @@ function рисоватьГероя(dt) {
   у.руки[0].rotation.x = -а*0.8; у.руки[2].rotation.x = а*0.8;
   у.руки[1].position.z = -Math.sin(player.шаг)*0.14*clamp(player.скор/4,0,1);
   у.руки[3].position.z =  Math.sin(player.шаг)*0.14*clamp(player.скор/4,0,1);
+  if(вещи.вРуке){
+    у.руки[2].rotation.x=-.98;у.руки[2].position.z=.094;у.руки[3].position.set(.28,.857,.202);
+    фонарь.position.set(player.x+Math.cos(тело_yaw)*.28+Math.sin(тело_yaw)*.255,player.y+.856,player.z-Math.sin(тело_yaw)*.28+Math.cos(тело_yaw)*.255);
+  }
   герой.position.y += Math.abs(Math.sin(player.шаг))*0.03*clamp(player.скор/4,0,1);
 }
 
@@ -1886,8 +1908,8 @@ let тряска = 0;
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (state !== 'play') return;
-  if (e.code === 'KeyE') { e.preventDefault(); режим === 'dom' ? действие() : явиться(); }
-  if (e.code === 'KeyF') { e.preventDefault(); режим === 'dom' ? фонарьТумблер() : холод(); }
+  if (e.code === 'KeyE'&&!e.repeat) { e.preventDefault(); режим === 'dom' ? действие() : явиться(); }
+  if (e.code === 'KeyF'&&!e.repeat) { e.preventDefault(); режим === 'dom' ? фонарьТумблер() : холод(); }
   if (e.code === 'KeyQ') { e.preventDefault(); if (режим === 'prizrak') стук(); }
   if (e.code === 'KeyR') { e.preventDefault(); if (режим === 'prizrak') гаситьСвет(); }
   if (e.code === 'KeyG') { e.preventDefault(); if (режим === 'prizrak') шорох(); }
@@ -2091,7 +2113,7 @@ let сердца = 3, час = 23, испугИдёт = null, испугТайм
 let пауза = 0, безПотерь = true, финалДома = false;
 let фонарьВкл = false, батарея = 100;
 let цельДействия = null;      // { x, z, r, подпись, сделать() }
-const порядокНочи=['dver','grom','krik','svet','tv','glaza','posuda'];
+const порядокНочи=['dver','grom','pantry','krik','svet','tv','glaza','posuda'];
 let изТелевизора=false;
 function длинаНочи(){return порядокНочи.length-Number(!!сохр.безГлаз);}
 
@@ -2193,7 +2215,8 @@ function появлениеГлаз(dt) {
 
 function фонарьТумблер() {
   if (вставка || режим !== 'dom') return;
-  if (!фонарьВкл && батарея <= 1) { say('🔋 Батарейка села. Поищи свет в комнате.', 2.5); return; }
+  вещи.выбрать('torch');
+  if (!фонарьВкл && батарея <= 1) { say('🔋 Батарейка села. Проверь рюкзак или полку в кладовой.', 2.5); return; }
   фонарьВкл = !фонарьВкл; Snd.щелчок();
 }
 function светитНа(x, z) {                 // попадает ли объект в луч фонаря
@@ -2254,6 +2277,7 @@ function показатьВставку(вид){
   document.body.classList.add('вставка');
   document.body.classList.toggle('глазок',вид==='дверь');
   $('bigMsg').style.opacity=0;$('say').style.display='none';
+  $('slots').hidden=true;
   if(вид==='ванная'){кранТечёт=true;Snd.шум(1.6,.06,3100,'highpass');}
   if(вид==='дверь')Snd.скрип();
 }
@@ -2328,7 +2352,214 @@ function кадрВставки(dt){
 }
 
 /* ── список испугов ──────────────────────────────────────── */
+// Кладовая и подъезд. Проёмы в старых наружных стенах ведут в настоящие комнаты.
+const вещи=(()=>{
+ const добавить=(g,o,x,y,z)=>{g.add(o);o.position.set(x,y,z);return o};
+ const б=(g,w,h,d,c,x,y,z)=>добавить(g,плита(w,h,d,c),x,y,z);
+ const ц=(g,r,h,c,x,y,z)=>добавить(g,цил(r,r,h,c),x,y,z);
+ function знак(t,x,y,z,угол,w=1.3){
+  const c=document.createElement('canvas');c.width=512;c.height=124;const a=c.getContext('2d');
+  a.fillStyle='#15353c';a.fillRect(0,0,512,124);a.strokeStyle='#e7c786';a.lineWidth=7;a.strokeRect(6,6,500,112);
+  a.fillStyle='#ffebae';a.font='bold 59px system-ui';a.textAlign='center';a.fillText(t,256,84,465);
+  const m=new THREE.CanvasTexture(c);m.colorSpace=THREE.SRGBColorSpace;
+  const o=добавить(world,new THREE.Mesh(new THREE.PlaneGeometry(w,w*.24),new THREE.MeshBasicMaterial({map:m})),x,y,z);o.rotation.y=угол;
+ }
+ for(const k of КОМНАТЫ.slice(6)){
+   const top=потолок.clone();top.geometry=new THREE.PlaneGeometry(k.x1-k.x0,k.z1-k.z0);
+   top.position.set((k.x0+k.x1)/2,СТЕНА_H,(k.z0+k.z1)/2);world.add(top);
+ }
+ стена('x',-2,10,15,[],0x596668);стена('x',2.6,10,15,[],0x596668);стена('z',15,-2,2.6,[],0x596668);
+ стена('x',-8,-18,-10,[],0x486778);стена('x',8,-13.6,-10,[],0x486778);
+ стена('z',-13.6,-4.8,8,[],0x4e6d79);стена('x',-4.8,-18,-13.6,[],0x4e6d79);стена('z',-18,-8,-4.8,[],0x4e6d79);
+ косяк(10,.3,false,1.76);косяк(-10,.3,false,1.48);
+ знак('КЛАДОВАЯ',9.87,2.42,.3,-Math.PI/2,1.54);
+ знак('ДОМОЙ',-10.14,2.42,.3,Math.PI/2);
+ знак('КЛАДОВАЯ  →',4,1.65,-.87,0,1.5);
+ лампа(12.4,.4,0xffdca2,8,6);лампа(-11.8,-5.7,0xb7d8ff,5,7);лампа(-11.8,4,0xe5cc92,5,8);
+ for(const [i,z] of [-3.1,1.6,5.75].entries()){
+   б(world,.09,2.13,1.22,0x44332f,-13.44,1.06,z);б(world,.07,1.96,1.06,0x594138,-13.37,1,z);
+   добавить(world,шар(.064,0xd1a665),-13.3,1,z+.41);знак(String(41+i),-13.31,1.59,z,Math.PI/2,.67);
+ }
+ for(let i=0;i<5;i++){б(world,.22,.52,.52,0x52667c,-17.76,1.43,-7.56+i*.58);б(world,.04,.055,.34,0x151b29,-17.63,1.48,-7.56+i*.58);}
+ знак('ПОЧТА',-17.8,2,-6.4,Math.PI/2);
+ б(world,2.9,.05,12.55,0x30414d,-11.8,.026,1.55);
+ for(const x of [-13,-10.6])б(world,.05,.009,12.5,0xb79569,x,.055,1.55);
+ // Два стеллажа с банками, коробками и заклеенными свёртками.
+ for(const z of [-1.52,2.12]){
+  преграда(12.74,z,1.74,.37);
+  for(const x of [11.05,14.43])for(const dz of [-.3,.3])б(world,.07,2.56,.07,0x364554,x,1.28,z+dz);
+  for(let n=0;n<4;n++){
+    const y=.18+n*.7;б(world,3.54,.08,.72,0x77533b,12.74,y,z);
+    for(let i=0;i<4;i++){
+      const x=11.46+i*.84;if(z<0&&i===1&&n===1)continue;
+      if((n+i)%3===0){for(let j=0;j<2;j++){ц(world,.132,.32,j?0x718567:0x9c5e40,x-.17+j*.34,y+.2,z);ц(world,.14,.04,0xc1b390,x-.17+j*.34,y+.37,z);}}
+      else{б(world,.69,.45,.54,0xad8156,x,y+.265,z);б(world,.12,.455,.55,0xe2bf89,x,y+.265,z);}
+    }
+  }
+ }
+ знак('БАТАРЕЙКИ',12.3,.88,-1.14,0,.79);
+ const предметы={},собрано=new Set(),имена={torch:'Фонарик',remote:'Пульт',key:'Ключи',battery:'Батарейки',vac:'Пылесос'};
+ let вРуке='torch',дверь=false,осмотрен=false,этап=-1,звук=0,жужжание=null,обычныйТВ=false;
+ function предмет(id,x,y,z){
+  const g=new THREE.Group();world.add(g);g.position.set(x,y,z);
+  const hand=new THREE.Group();герой.add(hand);hand.position.set(.295,.827,.235);
+  предметы[id]={g,hand,x,z};return g;
+ }
+ const keys=предмет('key',2.6,.76,-.68);
+ const обод=добавить(keys,new THREE.Mesh(new THREE.TorusGeometry(.092,.018,8,24),мат(0xf6c051)),0,0,0);обод.rotation.x=Math.PI/2;
+ for(const d of [-1,1]){const k=добавить(keys,new THREE.Group(),0,0,0);k.rotation.y=d*.45;б(k,.045,.032,.22,0xfac25e,0,0,.168);б(k,.09,.04,.035,0xfac25e,.028,0,.246);}
+ const rem=предмет('remote',-2.84,.61,-4.45);
+ б(rem,.185,.054,.39,0x202632,0,0,0);ц(rem,.032,.025,0xff283a,0,.035,.126);
+ for(let j=0;j<3;j++)for(let i=-1;i<=1;i++)б(rem,.034,.018,.036,0xadbacc,i*.05,.035,.035-j*.068);
+ const бат=предмет('battery',12.3,1.10,-1.36);
+ for(const x of [-.088,.088]){ц(бат,.071,.32,0xd98121,x,0,0);ц(бат,.073,.135,0x15213a,x,-.06,0);ц(бат,.032,.027,0xdddddf,x,.17,0);}
+ const vac=предмет('vac',13.99,0,.32);vac.rotation.y=-Math.PI*.56;
+ const корпус=добавить(vac,короб(.64,.48,.84,0x9a2c25,{r:.14}),0,.36,0);
+ б(vac,.48,.16,.49,0x28333e,0,.59,-.06);
+ for(const s of [-1,1]){
+  ц(vac,.19,.12,0x172129,s*.32,.205,-.17).rotation.z=Math.PI/2;
+  ц(vac,.106,.13,0x76828e,s*.33,.205,-.17).rotation.z=Math.PI/2;
+  б(vac,.05,.155,.05,0x152434,s*.145,.723,-.07);
+ }
+ б(vac,.34,.06,.055,0x172634,0,.795,-.07);
+ const инд=добавить(vac,шар(.04,0xff511c,{emissive:0xff4412,emissiveIntensity:0}),0,.67,.15);
+ function шланг(g,pts,r,c){
+  const кривая=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(кривая,28,r,9,false),мат(c)));
+ }
+ шланг(vac,[[0,.38,.35],[0,.4,.7],[.45,.95,.74],[.45,1.19,.47]],.056,0x25303a);
+ шланг(vac,[[.45,1.19,.47],[.45,.12,1.08]],.038,0xa5adbd);
+ б(vac,.56,.14,.24,0x232e3b,.45,.1,1.08);
+ for(const [id,p] of Object.entries(предметы)){
+   const copy=p.g.clone();copy.position.set(0,0,0);copy.rotation.set(0,0,0);
+   if(id==='vac'){copy.scale.setScalar(.68);copy.position.set(.055,-.804,-.32);copy.rotation.y=-.23;}
+   else if(id==='key')copy.rotation.x=Math.PI/2;
+   else if(id==='battery')copy.scale.setScalar(.66);
+   p.hand.add(copy);p.hand.visible=false;
+ }
+ const дорожка=предметы.vac.hand;
+ шланг(дорожка,[[.25,.004,-.074],[.05,.014,.025],[0,0,.015]],.033,0x233440);
+ const подсветка=[];
+ for(const p of Object.values(предметы)){
+  const a=добавить(p.g,new THREE.Mesh(new THREE.TorusGeometry(.09,.009,6,28),new THREE.MeshBasicMaterial({color:0xffdf8d})),0,p.g===vac?1.44:.34,0);
+  a.rotation.y=p.g===vac?0:0;подсветка.push(a);
+ }
+ const сумка=$('bag'),слоты=$('slots'),подпись=$('pickup');
+ function вИгре(){return state==='play'&&режим==='dom'&&!вставка;}
+ function интерфейс(){
+   for(const [id,p] of Object.entries(предметы)){
+    p.hand.visible=вРуке===id;p.g.visible=!собрано.has(id)&&!p.used;
+   }
+   фонарь.visible=вРуке==='torch'&&режим==='dom';
+   сумка.textContent='🎒 '+имена[вРуке];
+   for(const slot of слоты.children){slot.classList.toggle('chosen',slot.dataset.item===вРуке);slot.classList.toggle('missing',!собрано.has(slot.dataset.item));}
+ }
+ function выбрать(id){
+  if(!собрано.has(id))return;
+  вРуке=id;if(id!=='torch')фонарьВкл=false;интерфейс();
+ }
+ function двигатель(сек){
+  остановить();звук=сек;
+  const C=Snd.ctx;if(!C)return;
+  const bus=C.createGain(),now=C.currentTime;bus.connect(C.destination);bus.gain.setValueAtTime(.0001,now);bus.gain.linearRampToValueAtTime(.052,now+.19);bus.gain.setValueAtTime(.052,now+сек-.02);bus.gain.linearRampToValueAtTime(.0001,now+сек);
+  for(const [i,f] of [113,228,459].entries()){
+    const o=C.createOscillator(),gain=C.createGain();gain.gain.value=[1,.52,.16][i];o.type=i?'sine':'triangle';o.frequency.setValueAtTime(f*.43,now);o.frequency.exponentialRampToValueAtTime(f,now+.24);o.frequency.linearRampToValueAtTime(f*1.08,now+сек);
+    o.connect(gain);gain.connect(bus);o.start();o.stop(now+сек);
+  }
+  жужжание=bus;Snd.шум(сек,.048,1150,'bandpass');
+ }
+ function остановить(){жужжание?.disconnect();жужжание=null;звук=0;vac.position.x=13.99;vac.rotation.z=0;инд.material.emissiveIntensity=0;}
+ function открытьДверь(){
+  if(!собрано.has('key')){say('Ключи на тумбе под зеркалом в коридоре.',2.6);return;}
+  if(!пройденоИспугов){say('Кто-то подходит… Сначала посмотри в глазок, когда постучат.',2.6);return;}
+  выбрать('key');дверь=true;входнаяДверь.visible=false;Snd.скрип();say('Дверь открыта. На обратном пути ищи табличку «Домой».',3);
+ }
+ function использовать(id){
+  if(!вИгре())return;
+  слоты.hidden=true;
+  if(!собрано.has(id)){say(({remote:'Пульт на журнальном столике в гостиной.',key:'Ключи под зеркалом в коридоре.',vac:'Загляни в кладовую в конце коридора.',battery:'Батарейки на полке в кладовой.'})[id],2.3);return;}
+  выбрать(id);
+  if(id==='torch'){фонарьТумблер();return;}
+  if(id==='key'){if(!дверь&&рядомСДверью()&&испугИдёт?.id!=='dver')открытьДверь();else say(дверь?'Квартира открыта.':'Подойди к входной двери с ключами.',2);return;}
+  if(id==='battery'){
+   if(батарея>=99){say('Фонарик заряжен. Оставим батарейки про запас.',2);return;}
+   батарея=100;собрано.delete(id);предметы.battery.used=true;выбрать('torch');фонарьВкл=true;Snd.щелчок();say('Новые батарейки. Заряд 100%.',2);return;
+  }
+  if(id==='remote'){
+   if(комнатаПо(player.x,player.z).id!=='gost'){say('Пульт работает в гостиной.',2);return;}
+   if(испугИдёт?.id==='tv'){цельДействия=null;показатьВставку('гонки');return;}
+   обычныйТВ=!обычныйТВ;твВкл=обычныйТВ;Snd.щелчок();
+   if(твВкл){экранТВ.material.map=CastleRaceOnly.start();экранТВ.material.needsUpdate=true;светТВ.intensity=3;}
+   else убратьЭкран();
+   return;
+  }
+  if(id==='vac'){двигатель(1.45);if(испугИдёт?.id==='posuda')while(испугИдёт&&собратьОсколки(4.5)){}}
+ }
+ function рядомСДверью(){return Math.hypot(player.x+9.85,player.z-.3)<1.6;}
+ function рядом(){
+   const room=комнатаПо(player.x,player.z).id;
+   if(цельДействия&&Math.hypot(player.x-цельДействия.x,player.z-цельДействия.z)<цельДействия.r)return null;
+   if(!дверь&&рядомСДверью())return ['door',собрано.has('key')?'Открыть ключами':'Дверь заперта'];
+   for(const [id,p] of Object.entries(предметы)){
+    if(собрано.has(id)||p.used||room!==комнатаПо(p.x,p.z).id)continue;
+    if(Math.hypot(player.x-p.x,player.z-p.z)<(id==='vac'?1.7:1.35)){
+     if(id==='vac'&&!осмотрен)return ['wait',этап>=0?'Что это за звук?':'Пылесос выключен'];
+     return [id,'Взять • '+имена[id]];
+    }
+   }
+ }
+ function взять(){
+  const target=рядом();if(!target)return false;
+  const id=target[0];
+  if(id==='door'){открытьДверь();return true;}
+  if(id==='wait'){say('Сначала надо понять, откуда доносится шорох.',2);return true;}
+  собрано.add(id);выбрать(id);Snd.щелчок();
+  say(({battery:'Батарейки в рюкзаке. Выбери их, чтобы зарядить фонарик.',remote:'Пульт в руке. Нажми ещё раз, чтобы переключить телевизор.',key:'Ключи от квартиры. Теперь можно выйти в подъезд.',vac:'Теперь можно собрать пылесосом осколки на кухне.'})[id],2.6);return true;
+ }
+ function начало(){
+   этап=0;Snd.шум(.64,.095,2100,'highpass');Snd.оборвать(4);
+ }
+ function шаг(dt){
+   if(этап>=0&&испугИдёт?.id==='pantry'){
+    const prev=этап;этап+=dt;
+    if(prev<.76&&этап>=.76)Snd.шум(.32,.08,870);
+    if(prev<1.38&&этап>=1.38){двигатель(2.6);тряска=.43;say('Он сам включился?!',2);}
+    if(prev<3.98&&этап>=3.98){
+     остановить();Snd.щелчок();тряска=.28;
+     say('Стихло… Проверь пылесос в кладовой.',3.1);
+     цельДействия={x:13.99,z:.32,r:1.7,подпись:'Осмотреть пылесос',сделать(){
+      осмотрен=true;этап=-1;Snd.скрип();say('Вилка даже не в розетке… Нажми ✋ ещё раз, чтобы взять пылесос.',3.4);
+     }};
+    }
+   }
+   if(звук>0){звук-=dt;vac.position.x=13.99+.025*Math.sin(время*54);vac.rotation.z=.036*Math.sin(время*42);инд.material.emissiveIntensity=3;if(звук<=0)остановить();}
+   for(const m of подсветка){m.rotation.y=время*1.9;m.scale.setScalar(1+Math.sin(время*3)*.1);}
+   const p=рядом();
+   const сейчас=!!(цельДействия&&Math.hypot(player.x-цельДействия.x,player.z-цельДействия.z)<цельДействия.r);
+   const tip=p?'✋  '+p[1]:!сейчас&&['vac','remote','battery'].includes(вРуке)?'✋  '+({vac:'Включить пылесос',remote:'Нажать на пульт',battery:'Поменять батарейки'})[вРуке]:'';
+   подпись.hidden=!tip;if(подпись.textContent!==tip)подпись.textContent=tip;
+ }
+ function сброс(){
+  остановить();осмотрен=false;дверь=false;этап=-1;обычныйТВ=false;входнаяДверь.visible=true;
+  собрано.clear();собрано.add('torch');слоты.hidden=true;подпись.hidden=true;предметы.battery.used=false;выбрать('torch');
+ }
+ сумка.onclick=()=>{if(вИгре())слоты.hidden=!слоты.hidden;};
+ const порядок=['torch','remote','battery','key','vac'];
+ for(const b of слоты.children)b.onclick=()=>использовать(b.dataset.item);
+ addEventListener('keydown',e=>{if(!вИгре()||e.repeat)return;
+   if(e.code==='KeyI')сумка.click();
+   if(e.code==='Escape')слоты.hidden=true;
+   if(/^Digit[1-5]$/.test(e.code))использовать(порядок[+e.code.slice(-1)-1]);
+ });
+ return {шаг,сброс,начало,остановить,взять,выбрать,использовать,собрано,
+  get дверь(){return дверь},get вРуке(){return вРуке},get звук(){return звук},get осмотрен(){return осмотрен},
+  выключитьТВ(){if(обычныйТВ){обычныйТВ=false;убратьЭкран();}},
+  вРукеДействие(){if(['battery','remote','vac'].includes(вРуке)){использовать(вРуке);return true;}return false;}
+ };
+})();
+
 const ИСПУГИ = [
+  {id:'pantry',имя:'ШОРОХ В КЛАДОВОЙ',текст:'В конце коридора кто-то скребётся за коробками…',задача:'Проверь пылесос в кладовой за кухней, в конце коридора',старт(){вещи.начало();}},
   { id:'grom', имя:'ГРОМ', текст:'⛈ Гром так грохнул, что зазвенели стёкла. В спальне ветром распахнуло окно.',
     задача:'Закрой окно в спальне',
     старт() { молнияВспышка(1); Snd.гром(); тряска = 1.2; створка.visible = true;
@@ -2394,11 +2625,11 @@ function разбитьЧашку(ч) {
   }
   world.add(ос); ч.осколки = ос;
 }
-function собратьОсколки() {
+function собратьОсколки(радиус=1.3) {
   for (const ч of чашки) {
     if (ч.цела || !ч.осколки) continue;
     const о = ч.осколки.position;
-    if (Math.hypot(о.x - player.x, о.z - player.z) < 1.3) {
+    if (Math.hypot(о.x - player.x, о.z - player.z) < радиус) {
       world.remove(ч.осколки); ч.осколки = null; ч.цела = true; ч.g.visible = true;
       осколковСобрано++; Snd.щелчок();
       if (осколковСобрано >= 3) { say('Все осколки собраны. Больше ничего не падает.', 2.6); завершитьИспуг(); }
@@ -2414,7 +2645,7 @@ function следующийИспуг() {
   if (пройденоИспугов >= длинаНочи()) { начатьРассвет(); return; }
   if(сохр.безГлаз)очередьИспугов=очередьИспугов.filter(i=>i.id!=='glaza');
   if (!очередьИспугов.length) очередьИспугов = порядокНочи.filter(id=>!сохр.безГлаз||id!=='glaza').slice(пройденоИспугов).map(id=>ИСПУГИ.find(i=>i.id===id));
-  испугИдёт = очередьИспугов.shift();
+  вещи.выключитьТВ();испугИдёт = очередьИспугов.shift();
   испугТаймер = 52;
   bigMsg(испугИдёт.имя, 2.2, '#ff6b6b');
   say(испугИдёт.текст, 5.5);
@@ -2426,7 +2657,7 @@ function завершитьИспуг() {
   испугИдёт = null; цельДействия = null; пройденoПлюс();
 }
 function пройденoПлюс() {
-  пройденоИспугов++; час = (час + 1) % 24;
+  пройденоИспугов++; час = (23+Math.floor(7*пройденоИспугов/длинаНочи()))%24;
   $('task').textContent = пройденоИспугов >= длинаНочи() ? '📌 Уже светает…' : '📌 Жди. Ночь ещё не кончилась.';
   пауза = 4.5;
 }
@@ -2496,7 +2727,9 @@ function обновитьФонарь(dt) {
 
 function действие() {
   if (вставка || state !== 'play' || режим !== 'dom') return;
+  if(испугИдёт?.id==='posuda'&&вещи.вРуке==='vac'){вещи.использовать('vac');return;}
   if (испугИдёт && испугИдёт.id === 'posuda' && собратьОсколки()) return;
+  if(вещи.взять())return;
   if (цельДействия) {
     const d = Math.hypot(цельДействия.x - player.x, цельДействия.z - player.z);
     if (d < цельДействия.r) {
@@ -2504,14 +2737,15 @@ function действие() {
       if (!ц.финал) завершитьИспуг();
       return;
     }
+    if(вещи.вРукеДействие())return;
     say('Не здесь. ' + (испугИдёт ? испугИдёт.задача : 'Иди по заданию') + '.', 2);
     return;
   }
-  say('Тут делать нечего.', 1.5);
+  if(!вещи.вРукеДействие())say('Осмотрись. Предметы отмечены золотыми кольцами.', 1.5);
 }
 
 function обновитьДом(dt) {
-  обновитьФонарь(dt); обновитьГлаза(dt);
+  вещи.шаг(dt);обновитьФонарь(dt); обновитьГлаза(dt);
   if (твВкл) {
     if(испугИдёт?.id==='tv'&&цельДействия&&player.z<-2.15&&Math.hypot(player.x+2.4,player.z+3.1)<1.55){действие();return;}
     рисоватьТВ(true,время,dt);
@@ -3340,6 +3574,7 @@ function обновитьHud() {
 
 /* ═══════════ старт и финал ═══════════ */
 function сброситьМир() {
+  вещи.сброс();
   сбросПриёмов();
   убратьВставку();изТелевизора=false;
   чашки.forEach(ч => { if (ч.осколки) { world.remove(ч.осколки); ч.осколки = null; }
@@ -3382,13 +3617,14 @@ function старт(m,хозяин=false) {
     yaw = Math.PI; тело_yaw = Math.PI;
     $('task').textContent = '📌 Дожить до утра';
     bigMsg('🏠 23:00', 2.2, '#9fc6ff');
-    say('Ты дома один. Родители вернутся утром. На улице гроза.<br>Кнопка 🔦 — фонарик, ✋ — что-то сделать.', 7);
+    say('Ты дома один. ✋ — взять предмет, 🎒 — инвентарь. Ключи лежат под зеркалом.', 7);
   } else {
     ставитьНочь(0);
   }
   камера(0, true);
 }
 function конец(победа, текст) {
+  вещи.остановить();
   if (state !== 'play') return;
   state = 'over'; вернутьСтеныКамеры(); document.body.classList.remove('play');
   Snd.гулВкл(false); Snd.стопМузыки();
