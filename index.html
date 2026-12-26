@@ -81,6 +81,14 @@
   .abtn.g2 { position:static; width:58px; height:58px; font-size:21px; display:flex; }
   .abtn.g2 small { font-size:7.5px; margin-top:1px; }
   .abtn.g2.wide { grid-column:span 2; width:auto; border-radius:29px; }
+  #acts2 .ownerSkill {display:none;background:radial-gradient(circle at 30% 26%,#53726d,#12223b 75%);border-color:#9cfcbd}
+  .ownerMode #acts2 {--skill:clamp(42px,min(14vw,15vh),58px);grid-template-columns:repeat(3,var(--skill));gap:5px;bottom:max(9px,env(safe-area-inset-bottom));right:max(9px,env(safe-area-inset-right))}
+  .ownerMode #acts2 .g2 {width:var(--skill);height:var(--skill);grid-column:auto;font-size:calc(var(--skill)*.36)}
+  .ownerMode #acts2 .ownerSkill {display:flex}
+  .ownerMode #acts2 #tickleBtn,.ownerMode #acts2 #coldBtn {display:none}
+  .ownerMode #acts2 small {font-size:clamp(7px,2.1vh,9px);font-weight:800}
+  .ownerMode #acts2 .ready {box-shadow:0 0 15px #8aff67;border-color:#eaffcb}
+  .ownerMode #acts2 .wait {filter:saturate(.25);opacity:.62}
   #knockBtn  { background:radial-gradient(circle at 35% 30%,#fecaca,#9f1239); }
   #showBtn   { background:radial-gradient(circle at 35% 30%,#ddd6fe,#5b21b6); }
   #coldBtn   { background:radial-gradient(circle at 35% 30%,#cffafe,#0e7490); }
@@ -111,6 +119,18 @@
   .mode .t { font-weight:900; font-size:18px; margin:4px 0 6px; }
   .mode .d { font-size:12.5px; opacity:.85; line-height:1.45; }
 
+  #rolePick{color:white;background:#0b0c19;border:1px solid #495069;border-radius:22px;max-width:94vw;max-height:92dvh;margin:auto;text-align:center;padding:clamp(12px,3vw,26px);overflow:auto}
+  #rolePick::backdrop{background:#040412ed}
+  #rolePick .modes{margin:15px 0;gap:10px}
+  #rolePick .mode{color:white;font-family:inherit;width:min(210px,39vw);padding:12px 5px}
+  #rolePick .mode:disabled{opacity:.52}
+  #roleOwner{background:radial-gradient(ellipse at 50% 18%,#28432a,#0d1817);border-color:#86d67c}
+  #roleGhost{background:radial-gradient(ellipse at 50% 18%,#233964,#14152d);border-color:#8fbaf9}
+  #roleTip{color:#bcf5a9;font-size:13px;font-weight:bold;margin:7px 0 0}
+  #rolePick .t{font-size:clamp(14px,3vw,18px)}
+  #rolePick .em{height:61px;display:grid;place-items:center}
+  #roleOwner .em{background:radial-gradient(circle,#080c07 33px,transparent 34px)}
+  #roleOwner svg{width:63px;height:40px}
   #bigMsg { position:fixed; left:50%; top:32%; transform:translate(-50%,-50%); z-index:14; pointer-events:none;
     font-weight:900; font-size:clamp(20px,4.6vw,40px); text-align:center; opacity:0; transition:opacity .25s;
     text-shadow:0 4px 14px #000,0 0 30px #000; white-space:pre-line; }
@@ -173,7 +193,25 @@ body #bigMsg {
  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3;
 }
 </style>
-
+<style>
+body.play.ownerMode #say,body.play.ownerMode #story{font-size:clamp(11px,1.6vw,15px);padding:6px 10px;width:max-content;max-width:min(44vw,460px);bottom:54px;pointer-events:none}
+body.play.ownerMode:has(#say[style*="block"]) #story{visibility:hidden}
+body.play.ownerMode #ecto{left:58px;font-size:12px}
+@media(max-width:600px) and (orientation:portrait){
+ body.play.ownerMode #kids{bottom:calc(65vw + 26px);gap:4px}
+ body.play.ownerMode .kid{width:18vw}
+ body.play.ownerMode #say,body.play.ownerMode #story{bottom:calc(65vw + 62px);max-width:76vw;left:54%;font-size:12px}
+ body.play.ownerMode #ecto{left:10px}
+ body.play.ownerMode .card{padding:5px 6px;font-size:11px}
+ body.play.ownerMode #task{max-width:44vw}
+ body.play.ownerMode #stick{width:26vw;height:26vw}
+}
+@media(max-height:360px) and (orientation:landscape){
+ body.play.ownerMode #acts2{--skill:clamp(38px,13vh,47px)}
+ body.play.ownerMode .kid{width:8vw}
+ body.play.ownerMode #say,body.play.ownerMode #story{left:46%;max-width:38vw}
+}
+</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -185,7 +223,7 @@ body #bigMsg {
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
   <meta name="msapplication-TileImage" content="icon-192.png">
   <meta name="msapplication-TileColor" content="#7c3aed">
-  <script>window.__APP_VER = "9734a269f1";</script>
+  <script>window.__APP_VER = "6ba3b0d586";</script>
 </head>
 <body>
 <div id="err"></div>
@@ -217,10 +255,27 @@ body #bigMsg {
   <div class="abtn g2" id="eyesBtn">👀<small>ГЛАЗА</small></div>
   <div class="abtn g2" id="showBtn">👻<small>ЯВИТЬСЯ</small></div>
   <div class="abtn g2 wide" id="knockBtn">👊<small>СТУК</small></div>
+  <div class="abtn g2 ownerSkill" id="tvOnBtn" title="1 · Включить гонки">📺<small>ТВ</small></div>
+  <div class="abtn g2 ownerSkill" id="tvFaceBtn" title="2 · Показаться на экране">🟢<small>ЛИЦО</small></div>
+  <div class="abtn g2 ownerSkill" id="stormBtn" title="3 · Гром и окно">⛈️<small>ГРОМ</small></div>
+  <div class="abtn g2 ownerSkill" id="cryBtn" title="4 · Крик из ванной">😱<small>КРИК</small></div>
+  <div class="abtn g2 ownerSkill" id="glassBtn" title="5 · Проявиться в зеркале">🪞<small>ЗЕРКАЛО</small></div>
+  <div class="abtn g2 ownerSkill" id="cupsBtn" title="6 · Разбить посуду">☕<small>ЧАШКИ</small></div>
 </div>
 
 <div id="bigMsg"></div>
 <div id="achToast"></div>
+<dialog id="rolePick" aria-labelledby="roleTitle">
+  <h2 id="roleTitle">Кем пугать детей?</h2>
+  <div class="modes">
+   <button class="mode" id="roleGhost"><span class="em">👻</span><div class="t">Призрак</div><div class="d">Вызывает зелёные глаза</div></button>
+   <button class="mode" id="roleOwner"><span class="em"><svg viewBox="0 0 80 40" aria-hidden="true">
+     <path d="M33 20h14" stroke="#90e367" stroke-width="4"/><g id="lens"><circle cx="20" cy="20" r="18" fill="#90e367"/><path d="M20 20c4-5 8 3 2 6s-13-4-10-10 15-9 19 1-4 17-11 17" stroke="#17391e" fill="none" stroke-width="3"/></g><use href="#lens" x="40"/></svg></span>
+     <div class="t">Хозяин</div><div class="d">Пугает своим взглядом</div></button>
+  </div>
+  <div id="roleWarning" class="sub" hidden>Чтобы играть за Хозяина, разреши показ зелёных глаз в настройках.</div>
+  <button class="btn ghost" id="roleBack">Назад</button>
+</dialog>
 <div id="say"></div>
 <div id="story"></div>
 
@@ -249,7 +304,7 @@ body #bigMsg {
       <div class="t">БЫТЬ ПРИЗРАКОМ</div>
       <div class="d">Дети сидят кружком и <b>рассказывают страшилки про привидений</b>.
         Они и не знают, что привидение рядом. Стучи, шурши, щекочи, пролетай насквозь и являйся —
-        и разгони всех <b>до конца ночи</b>.</div>
+        и разгони всех <b>до конца ночи</b>.</div><div id="roleTip"></div>
     </div>
   </div>
   <details style="max-width:480px;margin:10px auto;text-align:left"><summary>⚙️ Настройки</summary>
@@ -1752,6 +1807,11 @@ function рисоватьГероя(dt) {
   if (режим === 'prizrak') {
     призрак.position.set(player.x, 0.15 + Math.sin(время*1.4)*0.08, player.z);
     призрак.rotation.y = тело_yaw;
+    if(заХозяина){
+      хозяинИгрок.rotation.y=силаВзгляда>0?Math.atan2(Math.sin(yaw-тело_yaw),Math.cos(yaw-тело_yaw)):0;
+      рукиИгрока.forEach((o,i)=>o.rotation.x=силаВзгляда>0?-1.12:Math.sin(время*3+i*3.14)*.13);
+      return;
+    }
     /* волнистый подол */
     const p = хвостГео.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -1988,10 +2048,20 @@ try { сохр = Object.assign(сохр, JSON.parse(localStorage.getItem('ghostl
 $('noEyes').checked=!!сохр.безГлаз;
 $('noEyes').onchange=()=>{сохр.безГлаз=$('noEyes').checked;записать();};
 function записать() { try { localStorage.setItem('ghostlife', JSON.stringify(сохр)); } catch(_) {} }
+let заХозяина=false,силаВзгляда=0;
+function открытХозяин(){return ДОСТ.every(a=>сохр.дост[a.id]);}
+function обновитьНаграду(){
+  const готово=открытХозяин();
+  $('roleTip').textContent=готово?'Выбор героя открыт · 9/9':'🔒 Хозяин · '+ДОСТ.filter(a=>сохр.дост[a.id]).length+'/9 достижений';
+  $('m2').querySelector('.t').textContent=готово?'ПРИЗРАК ИЛИ ХОЗЯИН':'БЫТЬ ПРИЗРАКОМ';
+}
+обновитьНаграду();
 function дать(id) {
   if (сохр.дост[id]) return; сохр.дост[id] = true; записать();
   const д = ДОСТ.find(a => a.id === id); if (!д) return;
   const t = $('achToast'); t.textContent = '🏆 ' + д.em + ' ' + д.имя;
+  обновитьНаграду();
+  if(открытХозяин())t.textContent='🏆 9/9 · Теперь можно играть за Хозяина!';
   t.classList.add('show'); Snd.звон();
   setTimeout(() => t.classList.remove('show'), 2600);
 }
@@ -2005,7 +2075,7 @@ function показатьДост() {
       `<div class="d">${д.d}</div></div>`;
     box.appendChild(el);
   });
-  $('achCount').textContent = n + ' / ' + ДОСТ.length;
+  $('achCount').textContent = n + ' / ' + ДОСТ.length + (открытХозяин()?' · Хозяин открыт!':' · Собери все достижения, чтобы играть за Хозяина');
   $('ach').classList.add('show');
 }
 $('achBtn').onclick = показатьДост;
@@ -2081,6 +2151,27 @@ for(const side of [-1,1]) {
   const spiral=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),52,.009,5,false),спиральМат);глазаГр.add(spiral);
 }
 частьХозяина(new THREE.BoxGeometry(.075,.023,.027),-.035,1.96,.479,1,1,1,глазМат);
+// Независимый двойник модели с собственными материалами для игрового персонажа.
+const стандартныйОблик=призрак.children.filter(o=>o!==светПризрака&&o!==ореол);
+const хозяинИгрок=глазаГр.clone();
+const линзыИгрока=глазМат.clone(),плащИгрока=тёмныйХозяин.clone(),завиткиИгрока=спиральМат.clone();
+хозяинИгрок.traverse(o=>{
+  if(o.material===глазМат)o.material=линзыИгрока;
+  if(o.material===спиральМат)o.material=завиткиИгрока;
+  if(o.material===тёмныйХозяин)o.material=плащИгрока;
+});
+const рукиИгрока=рукиХозяина.map(o=>хозяинИгрок.children[глазаГр.children.indexOf(o)]);
+хозяинИгрок.scale.setScalar(.91);призрак.add(хозяинИгрок);
+function выбратьОблик(хозяин){
+  заХозяина=!!(хозяин&&открытХозяин()&&!сохр.безГлаз);
+  document.body.classList.toggle('ownerMode',заХозяина);
+  $('knockBtn').innerHTML=заХозяина?'🚪<small>СТУК</small>':'👊<small>СТУК</small>';
+  силаВзгляда=0;хозяинИгрок.visible=заХозяина;
+  стандартныйОблик.forEach(o=>o.visible=!заХозяина);
+  ореол.material.color.setHex(заХозяина?0x65fe75:0x9fc6ff);
+  светПризрака.color.setHex(заХозяина?0x8bff52:0x9fc6ff);
+  $('eyesBtn').innerHTML=заХозяина?'👁<small>ВЗГЛЯД</small>':'👀<small>ГЛАЗА</small>';
+}
 const глазаСост={жив:false,x:0,z:0,свечу:0,пауза:0,появление:0};
 function гаситьПередГлазами() {
   if(режим==='prizrak'){темнотаТ=Math.max(темнотаТ,8);if(кругСвет)кругСвет.intensity=0;}
@@ -2538,6 +2629,7 @@ function убратьСцену() {
   $('kids').innerHTML = '';
 }
 function ставитьНочь(i) {
+  сбросПриёмов();
   i = clamp(Math.round(i) || 0, 0, НОЧИ.length - 1);   // ⚠️ ночь №4 роняла игру целиком
   жетонНочи++; ночьЗакрыта = false;
   убратьСцену();
@@ -2581,14 +2673,15 @@ function ставитьНочь(i) {
   player.x = clamp(Н.cx + 3.9, комнатаНочи.x0 + 0.9, комнатаНочи.x1 - 0.9);
   player.z = clamp(Н.cz + 3.3, комнатаНочи.z0 + 0.9, комнатаНочи.z1 - 0.9);
   yaw = Math.atan2(Н.cx - player.x, Н.cz - player.z); тело_yaw = yaw;
-  $('nightN').textContent = '🌙 Ночь ' + Н.n + ' / 3';
-  bigMsg('🌙 НОЧЬ ' + Н.n, 2.2, '#c4b5fd');
+  силаВзгляда=0;
+  $('nightN').textContent = (заХозяина?'Хозяин · Ночь ':'🌙 Ночь ') + Н.n + ' / 3';
+  if(!заХозяина)bigMsg('🌙 НОЧЬ ' + Н.n, 2.2, '#c4b5fd');
   const подсказки = [
     'Дети рассказывают страшилки про привидений. 👊 стук · 🫧 шорох · 🤏 щекотка · 🌪 пролёт насквозь · ❄️ холод · 💡 свет · 👻 явиться. Успей до конца ночи!',
     'Сегодня тут КОТ. Он тебя видит всегда и показывает, где ты. Держись от него подальше.',
     'Сегодня заходит взрослый. Пока он в комнате, детям не страшно — жди, пока уйдёт.',
   ];
-  say(подсказки[i], 7);
+  say(заХозяина&&i===0?'Включи «ТВ», затем нажми «Лицо». Или попробуй «Крик» и «Зеркало»!':подсказки[i],7);
   начатьСтрашилку(1.6);
 }
 
@@ -2723,7 +2816,86 @@ function тратить(сколько) {
     Snd.тон(120, 0.2, 'square', 0.06, 70); return false; }
   эктоплазма -= сколько; return true;
 }
+const приёмы=['tvOnBtn','tvFaceBtn','stormBtn','cryBtn','glassBtn','cupsBtn','knockBtn'];
+const отдых=[7,6,6,6,7,9,4],расход=[8,18,16,14,20,12,10],осталось=приёмы.map(()=>0);
+let окноСтраха='',окноТ=0,гонкиТ=0;
+function убратьЭкран(){
+  гонкиТ=0;твВкл=false;светТВ.intensity=0;светТВ.color.setHex(0xbfd9ff);
+  рисоватьТВ(false,0);$('tvFaceBtn').classList.remove('ready');
+}
+function конецОкна(){
+  if(окноСтраха==='лицо')убратьЭкран();
+  if(окноСтраха==='зеркало'){отражение.material.opacity=0;отражение.material.map=null;отражение.material.needsUpdate=true;}
+  окноСтраха='';окноТ=0;
+}
+function сбросПриёмов(){
+  конецОкна();убратьЭкран();осталось.fill(0);силаВзгляда=0;
+  приёмы.forEach(id=>$(id).classList.remove('wait'));
+  кранТечёт=false;створка.visible=false;молнияТ=молния.intensity=0;
+  for(const ч of чашки){
+    if(ч.осколки){world.remove(ч.осколки);ч.осколки.children.forEach(o=>o.geometry.dispose());ч.осколки=null;}
+    ч.цела=true;ч.g.visible=true;
+  }
+}
+function приём(i){
+  if(!заХозяина||режим!=='prizrak'||state!=='play'||ночьЗакрыта||осталось[i]>0)return;
+  if(i===5&&чашки.every(ч=>!ч.цела)){say('На кухне больше нет целых чашек.',1.5);return;}
+  if(!тратить(расход[i]))return;
+  осталось[i]=отдых[i];$(приёмы[i]).classList.add('wait');
+  const пугать=(x,z,сила,сек)=>{for(const d of дети)if(!d.убежал){смотретьНа(d,x,z,сек);if(сила)напугать(d,сила);}};
+  const показать=(что,сек)=>{конецОкна();ночнаяСцена??=площадкаНочью();окноСтраха=что;окноТ=сек;};
+  switch(i){
+    case 0:
+      показать('гонки',3);гонкиТ=7;твВкл=true;светТВ.intensity=3;
+      экранТВ.material.map=CastleRaceOnly.start();экранТВ.material.toneMapped=false;экранТВ.material.needsUpdate=true;
+      $('tvFaceBtn').classList.add('ready');Snd.щелчок();пугать(-2.4,-1.8,0,4);
+      say('Дети смотрят гонки. Нажми «Лицо», пока телевизор включён!',2.6);break;
+    case 1:{
+      const смотрят=твВкл&&гонкиТ>0;показать('лицо',2.4);твВкл=false;гонкиТ=0;
+      $('tvFaceBtn').classList.remove('ready');светТВ.intensity=3;светТВ.color.setHex(0x94ff76);
+      Snd.шум(.19,.12,3700,'highpass');Snd.шёпот();пугать(-2.4,-1.8,смотрят?36:18,2);
+      if(смотрят)say('Вместо гонок — ты! Двойной испуг.',1.6);break;}
+    case 2:молнияВспышка(.8);Snd.гром();створка.visible=true;тряска=.6;пугать(ДОМ.x0+.8,5.4,14,2);break;
+    case 3:кранТечёт=true;Snd.крик();Snd.шум(1.6,.06,3100,'highpass');тряска=.4;пугать(5.4,7,13,2.5);break;
+    case 4:показать('зеркало',2.4);Snd.визг();пугать(5.4,7.9,кранТечёт?32:19,2);break;
+    case 5:{const ч=чашки.find(ч=>ч.цела);разбитьЧашку(ч);пугать(ч.x,ч.z,14,3);тряска=.3;break;}
+    case 6:показать('дверь',2.7);Snd.стукДверь();тряска=.25;пугать(входнаяДверь.position.x,.3,7,3.3);
+      say('Они смотрят на дверь. Подкрадись со спины!',2);break;
+  }
+}
+function ходПриёмов(dt){
+  осталось.forEach((v,i)=>{if(v>0&&(осталось[i]=Math.max(0,v-dt))===0)$(приёмы[i]).classList.remove('wait');});
+  if(створка.visible&&осталось[2]<3)створка.visible=false;
+  if(кранТечёт){if(осталось[3]<2)кранТечёт=false;else if(Math.random()<dt*4)Snd.капля();}
+  молнияТ=Math.max(0,молнияТ-dt*3.2);молния.intensity=молнияТ*2.6;
+  if(гонкиТ>0){гонкиТ-=dt;if(гонкиТ<=0)убратьЭкран();else CastleRaceOnly.tick(dt);}
+  if(окноТ>0){
+    окноТ-=dt;if(окноТ<=0)конецОкна();
+    else if(окноСтраха==='лицо'||окноСтраха==='зеркало')лицоВЭкране(окноСтраха==='зеркало',2.4-окноТ);
+  }
+}
+function видХозяина(){
+  const {hall,view,visitor,arms,stage,bulb}=ночнаяСцена;
+  const w=Math.round(Math.min(innerWidth*.54,innerHeight*.54,440)),h=Math.round(w*.57);
+  const x=Math.floor((innerWidth-w)/2),y=innerHeight-h-(innerWidth<580?104:54);
+  const заДверью=окноСтраха==='дверь';
+  view.aspect=w/h;view.fov=52;view.updateProjectionMatrix();
+  if(заДверью){
+    const u=(2.7-окноТ)*2.1-3,шаг=Math.sin(u*6);
+    visitor.visible=stage.visible=true;visitor.position.set(u,-u*.35+Math.abs(шаг)*.05,0);
+    visitor.rotation.y=Math.min(1,Math.abs(u));arms.forEach((a,i)=>a.rotation.x=(i?-1:1)*шаг*.29);
+    bulb.intensity=13;view.position.set(0,1.58,4.2);view.lookAt(0,1.08,0);
+  }else if(окноСтраха==='зеркало'){view.position.set(5.4,1.52,6.35);view.lookAt(5.4,1.6,7.9);}
+  else{view.position.set(-2.4,1.21,-3.22);view.lookAt(-2.4,1.15,-1.8);}
+  const был=призрак.visible;призрак.visible=false;
+  renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.setScissorTest(true);
+  try{renderer.render(заДверью?hall:scene,view);}
+  finally{renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);призрак.visible=был;}
+}
+приёмы.slice(0,6).forEach((id,i)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();приём(i);}));
+addEventListener('keydown',e=>{if(заХозяина&&!e.repeat&&/^Digit[1-6]$/.test(e.code))приём(+e.code.slice(-1)-1);});
 function стук() {
+  if(заХозяина)return приём(6);
   if (state !== 'play' || режим !== 'prizrak') return;
   if (!тратить(ЦЕНА.стук)) return;
   Snd.шум(0.18, 0.3, 150); Snd.тон(70, 0.24, 'sine', 0.2, 44); тряска = 0.25;
@@ -2788,10 +2960,25 @@ function ближайшийРебёнок(x, z) {
 function вызватьГлаза() {
   if (state !== 'play' || режим !== 'prizrak') return;
   if(сохр.безГлаз){say('Зелёные глаза отключены в настройках.',2);return;}
+  if(заХозяина&&силаВзгляда>0)return;
   if (глазаСост.жив) { say('👀 Они уже здесь. Смотри, как ползут.', 1.8); return; }
   const цель = ближайшийРебёнок(player.x, player.z);
   if (!цель) { say('👀 Пугать некого — все уже разбежались.', 2); return; }
   if (!тратить(ЦЕНА.глаза)) return;
+  if(заХозяина){
+    // Световой конус Хозяина действует только перед ним, остальные дети не затронуты.
+    силаВзгляда=1.65;явленТ=Math.max(явленТ,1.65);явилсяХотьРаз=true;
+    темнотаТ=Math.max(темнотаТ,4);Snd.шёпот();Snd.оборвать(2);
+    let попаданий=0;
+    for(const d of дети){
+      const dx=d.x-player.x,dz=d.z-player.z,r=Math.hypot(dx,dz);
+      if(d.убежал||r>7||dx*Math.sin(yaw)+dz*Math.cos(yaw)<.71*r)continue;
+      смотретьНа(d,player.x,player.z,2);
+      if(напугать(d,38)>0)попаданий++;
+    }
+    if(!попаданий&&!взрослыйМешает())say('Повернись к детям и подойди поближе.',2);
+    return;
+  }
   // появляются В ТЕМНОМ УГЛУ за спиной у ребёнка, метрах в шести
   const a = Math.atan2(цель.x - player.x, цель.z - player.z);
   const x = clamp(цель.x + Math.sin(a)*5.5, ДОМ.x0 + 1, ДОМ.x1 - 1);
@@ -3054,6 +3241,7 @@ function развеять() {
   else say('💔 Тебя поймали лучом и почти развеяли. Уходи в темноту и копи силы.', 3.4);
 }
 function обновитьПризрака(dt) {
+  if(заХозяина)ходПриёмов(dt);
   обновитьДетей(dt); обновитьКота(dt); обновитьВзрослого(dt); обновитьСтрашилку(dt);
   обновитьПредметы(dt); обновитьПар(dt); обновитьПролёт(dt);
   /* ⏳ у ночи есть срок: не успел разогнать — дети досказали страшилки и легли спать */
@@ -3083,7 +3271,13 @@ function обновитьПризрака(dt) {
   ореол.material.opacity = (видно ? 0.5 : 0.24) + Math.sin(время*2.2)*0.05;
   ореол.scale.setScalar(2.6 + Math.sin(время*1.7)*0.18);
   светПризрака.intensity = видно ? 2.2 : 0.5;
-  призрГлаза.forEach(г => г.visible = true);
+  if(заХозяина){
+    силаВзгляда=Math.max(0,силаВзгляда-dt);
+    плащИгрока.opacity=видно?.99:.74;
+    светПризрака.intensity=силаВзгляда>0?6:видно?2.4:1.05;
+    ореол.material.opacity=силаВзгляда>0?.62:.26;
+    линзыИгрока.color.setHex(силаВзгляда>0?0xc6ff7c:0x83de54);
+  }
 }
 function ночьПровалена() {
   таймерНочи = 99999;          // чтобы не сработало повторно в следующем же кадре
@@ -3132,8 +3326,9 @@ function обновитьHud() {
     $('task').textContent = явленТ > 0 ? '⚠️ ТЕБЯ ВИДНО! Уйди с лучей'
       : (пикТаймер > 0 ? '🔥 КУЛЬМИНАЦИЯ! Пугай СЕЙЧАС — страх ×3'
       : 'Разгони всех: осталось ' + дети.filter(d => !d.убежал).length);
+    if(заХозяина)приёмы.slice(0,6).forEach((id,i)=>$(id).classList.toggle('cool',эктоплазма<расход[i]));
     $('showBtn').classList.toggle('cool', эктоплазма < ЦЕНА.явиться);
-    $('eyesBtn').classList.toggle('cool', эктоплазма < ЦЕНА.глаза || глазаСост.жив);
+    $('eyesBtn').classList.toggle('cool', эктоплазма < ЦЕНА.глаза || глазаСост.жив || силаВзгляда>0);
     $('coldBtn').classList.toggle('cool', эктоплазма < ЦЕНА.холод);
     $('lightBtn').classList.toggle('cool', эктоплазма < ЦЕНА.свет || темнотаТ > 0);
     $('knockBtn').classList.toggle('cool', эктоплазма < ЦЕНА.стук);
@@ -3145,6 +3340,7 @@ function обновитьHud() {
 
 /* ═══════════ старт и финал ═══════════ */
 function сброситьМир() {
+  сбросПриёмов();
   убратьВставку();изТелевизора=false;
   чашки.forEach(ч => { if (ч.осколки) { world.remove(ч.осколки); ч.осколки = null; }
     ч.цела = true; ч.g.visible = true; ч.g.position.set(ч.x, 0.805, ч.z); ч.g.rotation.set(0, 0, 0); });
@@ -3161,7 +3357,8 @@ function сброситьМир() {
   тряска = 0; молнияТ = 0; молния.intensity = 0;
   $('story').style.display = 'none'; $('say').style.display = 'none'; $('bigMsg').style.opacity = 0;
 }
-function старт(m) {
+function старт(m,хозяин=false) {
+  выбратьОблик(m==='prizrak'&&хозяин);
   режим = m; state = 'play'; сердца = 3; безПотерь = true; зумК = 1; видКам = 0;
   document.body.classList.add('play');
   document.body.classList.toggle('mode1', m === 'dom');
@@ -3205,8 +3402,16 @@ function конец(победа, текст) {
 
 /* ═══════════ кнопки ═══════════ */
 $('m1').onclick = () => старт('dom');
-$('m2').onclick = () => старт('prizrak');
-$('againBtn').onclick = () => старт(режим);
+$('m2').onclick = () => {
+  if(!открытХозяин()){старт('prizrak');return;}
+  $('roleOwner').disabled=!!сохр.безГлаз;
+  $('roleWarning').hidden=!сохр.безГлаз;
+  $('rolePick').showModal();
+};
+$('roleBack').onclick=()=>$('rolePick').close();
+$('roleGhost').onclick=()=>{$('rolePick').close();старт('prizrak');};
+$('roleOwner').onclick=()=>{$('rolePick').close();старт('prizrak',true);};
+$('againBtn').onclick = () => старт(режим,заХозяина);
 $('menuBtn').onclick = () => { вернутьСтеныКамеры();state = 'menu'; document.body.classList.remove('play');
   $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); убратьСцену();
   герой.visible = true; призрак.visible = false; светВкл(true); светТоршера.intensity = 6;
@@ -3252,6 +3457,7 @@ function loop(now) {
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('bigMsg').style.opacity = 0; }
   if (sayT > 0) { sayT -= dt; if (sayT <= 0) $('say').style.display = 'none'; }
   renderer.render(scene, camera);
+  if(заХозяина&&state==='play'&&окноТ>0)видХозяина();
 }
 requestAnimationFrame(loop);
 
